@@ -43,3 +43,5 @@ resources:
   - connectors/malpedia-connector-deployment.yaml
   - connectors/opencti-datasets-connector-deployment.yaml
   - connectors/cisa-connector-deployment.yaml
+  - connectors/ransomwarelive-connector-deployment.yaml
+  - connectors/criminalip-c2-daily-feed-connector-deployment.yaml

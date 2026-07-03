@@ -1,3 +1,7 @@
 .env
 letsencrypt/
 letsencrypt-temp-backup/
+fontes/
+darkwebinformer/
+__pycache__/
+*.pyc

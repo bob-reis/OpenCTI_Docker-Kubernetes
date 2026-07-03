@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dwi-vulnerabilities
+  namespace: lab-opencti
+  labels:
+    app: dwi-vulnerabilities
+    source: darkwebinformer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dwi-vulnerabilities
+  template:
+    metadata:
+      labels:
+        app: dwi-vulnerabilities
+    spec:
+      containers:
+        - name: dwi-vulnerabilities
+          image: your-registry/darkwebinformer-connectors:latest
+          imagePullPolicy: Always
+          command: ["python3", "connectors/vulnerabilities/connector.py"]
+          env:
+            - name: OPENCTI_URL
+              value: "http://opencti:8080"
+            - name: OPENCTI_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: opencti-secrets
+                  key: opencti-admin-token
+            - name: CONNECTOR_ID
+              value: "GENERATE_A_UUID_HERE"
+            - name: CONNECTOR_NAME
+              value: "DWI Vulnerability Intelligence"
+            - name: CONNECTOR_TYPE
+              value: "EXTERNAL_IMPORT"
+            - name: CONNECTOR_SCOPE
+              value: "vulnerability"
+            - name: CONNECTOR_LOG_LEVEL
+              value: "info"
+            - name: CONNECTOR_DURATION_PERIOD
+              value: "PT12H"
+            - name: CONNECTOR_RUN_AND_TERMINATE
+              value: "false"
+            - name: CONNECTOR_UPDATE_EXISTING_DATA
+              value: "true"
+            - name: DWI_GHOST_SESSION_COOKIE
+              valueFrom:
+                secretKeyRef:
+                  name: dwi-secrets
+                  key: ghost-session-cookie
+            - name: DWI_GHOST_SESSION_SIG
+              valueFrom:
+                secretKeyRef:
+                  name: dwi-secrets
+                  key: ghost-session-sig
+            - name: DWI_GHOST_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: dwi-secrets
+                  key: ghost-api-key
+            - name: DWI_TLP_MARKING
+              value: "TLP:WHITE"
+            - name: DWI_DAYS_TO_FETCH
+              value: "1"
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "50m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"

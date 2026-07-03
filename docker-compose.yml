@@ -12,6 +12,9 @@ services:
   redis:
     image: redis:7.2.5
     restart: unless-stopped
+    mem_limit: 3500m
+    memswap_limit: 3500m
+    command: redis-server --maxmemory 2g --maxmemory-policy allkeys-lru
     volumes:
       - redis-data:/data
     healthcheck:
@@ -23,13 +26,15 @@ services:
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:8.13.4
     restart: unless-stopped
+    mem_limit: 5g
+    memswap_limit: 5g
     environment:
       discovery.type: single-node
       xpack.ml.enabled: "false"
       xpack.security.enabled: "false"
-      thread_pool.search.queue_size: "5000"
+      thread_pool.search.queue_size: "1000"
       logger.org.elasticsearch.discovery: ERROR
-      ES_JAVA_OPTS: ${ELASTICSEARCH_JAVA_OPTS:--Xms4g -Xmx4g}
+      ES_JAVA_OPTS: ${ELASTICSEARCH_JAVA_OPTS:--Xms2g -Xmx2g}
     ulimits:
       memlock:
         soft: -1
@@ -82,6 +87,8 @@ services:
   opencti:
     image: opencti/platform:6.2.1
     restart: unless-stopped
+    mem_limit: 2g
+    memswap_limit: 2g
     depends_on:
       redis:
         condition: service_healthy
@@ -92,7 +99,7 @@ services:
       rabbitmq:
         condition: service_healthy
     environment:
-      NODE_OPTIONS: --max-old-space-size=8096
+      NODE_OPTIONS: --max-old-space-size=1536
       APP__PORT: "8080"
       APP__BASE_URL: ${OPENCTI_BASE_URL:-http://localhost:8080}
       APP__ADMIN__EMAIL: ${OPENCTI_ADMIN_EMAIL:-seuemail@dominio.com}
@@ -306,6 +313,215 @@ services:
       CISA_CREATE_INFRASTRUCTURES: "false"
       CISA_TLP: TLP:CLEAR
       CISA_INTERVAL: "2"
+
+  connector-ransomwarelive:
+    <<: *connector-common
+    image: opencti/connector-ransomwarelive:6.2.1
+    volumes:
+      - ./connectors/ransomwarelive-patch/ransomConn.py:/opt/connector/lib/ransomConn.py:ro
+    environment:
+      <<: *connector-env
+      CONNECTOR_ID: b36e123e-b0d5-4afa-84fa-0db8de8a0df1
+      CONNECTOR_TYPE: EXTERNAL_IMPORT
+      CONNECTOR_NAME: Ransomware.Live
+      CONNECTOR_SCOPE: identity,domain-name,location,threat-actor,intrusion-set,campaign,report,relationship
+      CONNECTOR_LOG_LEVEL: info
+      CONNECTOR_DURATION_PERIOD: PT12H
+      CONNECTOR_RUN_EVERY: 12h
+      CONNECTOR_PULL_HISTORY: ""
+      CONNECTOR_HISTORY_START_YEAR: "2023"
+      CONNECTOR_CREATE_THREAT_ACTOR: "false"
+      CONNECTOR_CREATE_INTRUSION_SET: "true"
+      CONNECTOR_CREATE_CAMPAIGN: "false"
+      CONNECTOR_CREATE_REPORT: "true"
+      CONNECTOR_CREATE_LEAK_SITE_DOMAINS: "false"
+      CONNECTOR_CREATE_LEAK_POST_REFS: "false"
+      CONNECTOR_MARKING_VALUE: TLP:CLEAR
+
+  connector-criminalip-c2-daily-feed:
+    <<: *connector-common
+    build:
+      context: .
+      dockerfile: connectors/criminalip-c2-daily-feed/Dockerfile
+    image: opencti/connector-criminalip-c2-daily-feed:6.2.1-local
+    environment:
+      <<: *connector-env
+      CONNECTOR_ID: 00988e49-e37c-4482-ab0f-4f98334cadd4
+      CONNECTOR_TYPE: EXTERNAL_IMPORT
+      CONNECTOR_NAME: Criminal IP C2 Daily Feed
+      CONNECTOR_SCOPE: ipv4-addr
+      CONNECTOR_LOG_LEVEL: info
+      CRIMINALIP_INTERVAL: "1"
+      CRIMINALIP_CONFIDENCE_SCORE: "50"
+      CRIMINALIP_CSV_URL: https://raw.githubusercontent.com/criminalip/C2-Daily-Feed/refs/heads/main
+
+  connector-crtsh-yeslinux:
+    <<: *connector-common
+    build:
+      context: .
+      dockerfile: connectors/crtsh/Dockerfile
+    image: opencti/connector-crtsh:6.2.1-local
+    environment:
+      <<: *connector-env
+      CONNECTOR_ID: 8e17ab37-672e-42b6-97de-d6879874ed12
+      CONNECTOR_TYPE: EXTERNAL_IMPORT
+      CONNECTOR_NAME: crtsh - yeslinux.com.br
+      CONNECTOR_SCOPE: stix2
+      CONNECTOR_LOG_LEVEL: info
+      CONNECTOR_RUN_EVERY: 1d
+      CONNECTOR_UPDATE_EXISTING_DATA: "false"
+      CRTSH_DOMAIN: yeslinux.com.br
+      CRTSH_LABELS: crtsh,certificate-transparency
+      CRTSH_MARKING_REFS: TLP:WHITE
+      CRTSH_IS_EXPIRED: "false"
+      CRTSH_IS_WILDCARD: "true"
+
+  connector-crtsh-cinbal:
+    <<: *connector-common
+    build:
+      context: .
+      dockerfile: connectors/crtsh/Dockerfile
+    image: opencti/connector-crtsh:6.2.1-local
+    environment:
+      <<: *connector-env
+      CONNECTOR_ID: 17325da3-7eb1-4c93-8584-570d33b30dac
+      CONNECTOR_TYPE: EXTERNAL_IMPORT
+      CONNECTOR_NAME: crtsh - cinbal.com.br
+      CONNECTOR_SCOPE: stix2
+      CONNECTOR_LOG_LEVEL: info
+      CONNECTOR_RUN_EVERY: 1d
+      CONNECTOR_UPDATE_EXISTING_DATA: "false"
+      CRTSH_DOMAIN: cinbal.com.br
+      CRTSH_LABELS: crtsh,certificate-transparency
+      CRTSH_MARKING_REFS: TLP:WHITE
+      CRTSH_IS_EXPIRED: "false"
+      CRTSH_IS_WILDCARD: "true"
+
+  connector-crtsh-pereirapelizzari-tech:
+    <<: *connector-common
+    build:
+      context: .
+      dockerfile: connectors/crtsh/Dockerfile
+    image: opencti/connector-crtsh:6.2.1-local
+    environment:
+      <<: *connector-env
+      CONNECTOR_ID: 7f9098d2-2792-4ff3-9c9d-d3da143440c8
+      CONNECTOR_TYPE: EXTERNAL_IMPORT
+      CONNECTOR_NAME: crtsh - pereirapelizzari.tech
+      CONNECTOR_SCOPE: stix2
+      CONNECTOR_LOG_LEVEL: info
+      CONNECTOR_RUN_EVERY: 1d
+      CONNECTOR_UPDATE_EXISTING_DATA: "false"
+      CRTSH_DOMAIN: pereirapelizzari.tech
+      CRTSH_LABELS: crtsh,certificate-transparency
+      CRTSH_MARKING_REFS: TLP:WHITE
+      CRTSH_IS_EXPIRED: "false"
+      CRTSH_IS_WILDCARD: "true"
+
+  connector-crtsh-pereirapelizzari-combr:
+    <<: *connector-common
+    build:
+      context: .
+      dockerfile: connectors/crtsh/Dockerfile
+    image: opencti/connector-crtsh:6.2.1-local
+    environment:
+      <<: *connector-env
+      CONNECTOR_ID: 5c0959cb-ddb7-4492-ab4a-c69ae1c1210e
+      CONNECTOR_TYPE: EXTERNAL_IMPORT
+      CONNECTOR_NAME: crtsh - pereirapelizzari.com.br
+      CONNECTOR_SCOPE: stix2
+      CONNECTOR_LOG_LEVEL: info
+      CONNECTOR_RUN_EVERY: 1d
+      CONNECTOR_UPDATE_EXISTING_DATA: "false"
+      CRTSH_DOMAIN: pereirapelizzari.com.br
+      CRTSH_LABELS: crtsh,certificate-transparency
+      CRTSH_MARKING_REFS: TLP:WHITE
+      CRTSH_IS_EXPIRED: "false"
+      CRTSH_IS_WILDCARD: "true"
+
+  connector-crtsh-nexadefend:
+    <<: *connector-common
+    build:
+      context: .
+      dockerfile: connectors/crtsh/Dockerfile
+    image: opencti/connector-crtsh:6.2.1-local
+    environment:
+      <<: *connector-env
+      CONNECTOR_ID: eee4299e-6b94-408c-81c4-a115207c4b1a
+      CONNECTOR_TYPE: EXTERNAL_IMPORT
+      CONNECTOR_NAME: crtsh - nexadefend.com.br
+      CONNECTOR_SCOPE: stix2
+      CONNECTOR_LOG_LEVEL: info
+      CONNECTOR_RUN_EVERY: 1d
+      CONNECTOR_UPDATE_EXISTING_DATA: "false"
+      CRTSH_DOMAIN: nexadefend.com.br
+      CRTSH_LABELS: crtsh,certificate-transparency
+      CRTSH_MARKING_REFS: TLP:WHITE
+      CRTSH_IS_EXPIRED: "false"
+      CRTSH_IS_WILDCARD: "true"
+
+  connector-crtsh-upit:
+    <<: *connector-common
+    build:
+      context: .
+      dockerfile: connectors/crtsh/Dockerfile
+    image: opencti/connector-crtsh:6.2.1-local
+    environment:
+      <<: *connector-env
+      CONNECTOR_ID: 8c73b0fe-48e0-4abe-813b-c8ed0ebfa0a1
+      CONNECTOR_TYPE: EXTERNAL_IMPORT
+      CONNECTOR_NAME: crtsh - upit.com.br
+      CONNECTOR_SCOPE: stix2
+      CONNECTOR_LOG_LEVEL: info
+      CONNECTOR_RUN_EVERY: 1d
+      CONNECTOR_UPDATE_EXISTING_DATA: "false"
+      CRTSH_DOMAIN: upit.com.br
+      CRTSH_LABELS: crtsh,certificate-transparency
+      CRTSH_MARKING_REFS: TLP:WHITE
+      CRTSH_IS_EXPIRED: "false"
+      CRTSH_IS_WILDCARD: "true"
+
+  connector-crtsh-twin:
+    <<: *connector-common
+    build:
+      context: .
+      dockerfile: connectors/crtsh/Dockerfile
+    image: opencti/connector-crtsh:6.2.1-local
+    environment:
+      <<: *connector-env
+      CONNECTOR_ID: 30ee1ca5-def0-4c5f-974d-6a527323c138
+      CONNECTOR_TYPE: EXTERNAL_IMPORT
+      CONNECTOR_NAME: crtsh - twin.com.br
+      CONNECTOR_SCOPE: stix2
+      CONNECTOR_LOG_LEVEL: info
+      CONNECTOR_RUN_EVERY: 1d
+      CONNECTOR_UPDATE_EXISTING_DATA: "false"
+      CRTSH_DOMAIN: twin.com.br
+      CRTSH_LABELS: crtsh,certificate-transparency
+      CRTSH_MARKING_REFS: TLP:WHITE
+      CRTSH_IS_EXPIRED: "false"
+      CRTSH_IS_WILDCARD: "true"
+
+  connector-crtsh-incoflandres:
+    <<: *connector-common
+    build:
+      context: .
+      dockerfile: connectors/crtsh/Dockerfile
+    image: opencti/connector-crtsh:6.2.1-local
+    environment:
+      <<: *connector-env
+      CONNECTOR_ID: 68d7b166-7160-444c-a9a8-d6b02e236e87
+      CONNECTOR_TYPE: EXTERNAL_IMPORT
+      CONNECTOR_NAME: crtsh - incoflandres.com.br
+      CONNECTOR_SCOPE: stix2
+      CONNECTOR_LOG_LEVEL: info
+      CONNECTOR_RUN_EVERY: 1d
+      CONNECTOR_UPDATE_EXISTING_DATA: "false"
+      CRTSH_DOMAIN: incoflandres.com.br
+      CRTSH_LABELS: crtsh,certificate-transparency
+      CRTSH_MARKING_REFS: TLP:WHITE
+      CRTSH_IS_EXPIRED: "false"
+      CRTSH_IS_WILDCARD: "true"
 
   connector-abuseipdb:
     <<: *connector-common

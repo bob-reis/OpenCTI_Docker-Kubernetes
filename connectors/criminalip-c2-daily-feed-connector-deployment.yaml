@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opencti-connector-criminalip-c2-daily-feed
+  namespace: lab-opencti
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: opencti-connector-criminalip-c2-daily-feed
+  template:
+    metadata:
+      labels:
+        app: opencti-connector-criminalip-c2-daily-feed
+    spec:
+      containers:
+        - name: opencti-connector-criminalip-c2-daily-feed
+          image: opencti/connector-criminalip-c2-daily-feed:6.2.1-local
+          env:
+            - name: OPENCTI_URL
+              value: "http://opencti:8080"
+            - name: OPENCTI_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: opencti-secrets
+                  key: opencti-admin-token
+            - name: CONNECTOR_ID
+              value: "00988e49-e37c-4482-ab0f-4f98334cadd4"
+            - name: CONNECTOR_TYPE
+              value: "EXTERNAL_IMPORT"
+            - name: CONNECTOR_NAME
+              value: "Criminal IP C2 Daily Feed"
+            - name: CONNECTOR_SCOPE
+              value: "ipv4-addr"
+            - name: CONNECTOR_LOG_LEVEL
+              value: "info"
+            - name: CRIMINALIP_INTERVAL
+              value: "1"
+            - name: CRIMINALIP_CONFIDENCE_SCORE
+              value: "50"
+            - name: CRIMINALIP_CSV_URL
+              value: "https://raw.githubusercontent.com/criminalip/C2-Daily-Feed/refs/heads/main"

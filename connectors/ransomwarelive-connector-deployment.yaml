@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opencti-connector-ransomwarelive
+  namespace: lab-opencti
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: opencti-connector-ransomwarelive
+  template:
+    metadata:
+      labels:
+        app: opencti-connector-ransomwarelive
+    spec:
+      containers:
+        - name: opencti-connector-ransomwarelive
+          image: opencti/connector-ransomwarelive:6.2.1
+          env:
+            - name: OPENCTI_URL
+              value: "http://opencti:8080"
+            - name: OPENCTI_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: opencti-secrets
+                  key: opencti-admin-token
+            - name: CONNECTOR_ID
+              value: "b36e123e-b0d5-4afa-84fa-0db8de8a0df1"
+            - name: CONNECTOR_NAME
+              value: "Ransomware.Live"
+            - name: CONNECTOR_SCOPE
+              value: "identity,domain-name,location,threat-actor,intrusion-set,campaign,report,relationship"
+            - name: CONNECTOR_TYPE
+              value: "EXTERNAL_IMPORT"
+            - name: CONNECTOR_LOG_LEVEL
+              value: "info"
+            - name: CONNECTOR_DURATION_PERIOD
+              value: "PT12H"
+            - name: CONNECTOR_RUN_EVERY
+              value: "12h"
+            - name: CONNECTOR_PULL_HISTORY
+              value: ""
+            - name: CONNECTOR_HISTORY_START_YEAR
+              value: "2023"
+            - name: CONNECTOR_CREATE_THREAT_ACTOR
+              value: "false"
+            - name: CONNECTOR_CREATE_INTRUSION_SET
+              value: "true"
+            - name: CONNECTOR_CREATE_CAMPAIGN
+              value: "false"
+            - name: CONNECTOR_CREATE_REPORT
+              value: "true"
+            - name: CONNECTOR_CREATE_LEAK_SITE_DOMAINS
+              value: "false"
+            - name: CONNECTOR_CREATE_LEAK_POST_REFS
+              value: "false"
+            - name: CONNECTOR_MARKING_VALUE
+              value: "TLP:CLEAR"
