@@ -264,22 +264,59 @@ services:
       MITRE_REMOVE_STATEMENT_MARKING: "true"
       MITRE_INTERVAL: "7"
 
-  connector-malpedia:
+  # Desativado: requer MALPEDIA_AUTH_KEY para importar YARA (não configurada);
+  # sem a key, toda tentativa de criar regra YARA falha. Reativar se obter uma key
+  # em https://malpedia.caad.fkie.fraunhofer.de/
+  # connector-malpedia:
+  #   <<: *connector-common
+  #   image: opencti/connector-malpedia:6.2.1
+  #   environment:
+  #     <<: *connector-env
+  #     CONNECTOR_ID: f3bd0f40-8b9b-4e2c-a6c8-c6374d4e6080
+  #     CONNECTOR_NAME: Malpedia
+  #     CONNECTOR_SCOPE: malpedia
+  #     CONNECTOR_LOG_LEVEL: error
+  #     CONNECTOR_EXPOSE_METRICS: "false"
+  #     CONNECTOR_UPDATE_EXISTING_DAT: "false"
+  #     MALPEDIA_INTERVAL_SEC: "86400"
+  #     MALPEDIA_IMPORT_INTRUSION_SETS: "true"
+  #     MALPEDIA_IMPORT_YARA: "true"
+  #     MALPEDIA_CREATE_INDICATORS: "true"
+  #     MALPEDIA_CREATE_OBSERVABLES: "true"
+
+  connector-import-file-yara:
     <<: *connector-common
-    image: opencti/connector-malpedia:6.2.1
+    build:
+      context: .
+      dockerfile: connectors/import-file-yara/Dockerfile
+    image: opencti/connector-import-file-yara:6.2.1-local
     environment:
       <<: *connector-env
-      CONNECTOR_ID: f3bd0f40-8b9b-4e2c-a6c8-c6374d4e6080
-      CONNECTOR_NAME: Malpedia
-      CONNECTOR_SCOPE: malpedia
-      CONNECTOR_LOG_LEVEL: error
-      CONNECTOR_EXPOSE_METRICS: "false"
-      CONNECTOR_UPDATE_EXISTING_DAT: "false"
-      MALPEDIA_INTERVAL_SEC: "86400"
-      MALPEDIA_IMPORT_INTRUSION_SETS: "true"
-      MALPEDIA_IMPORT_YARA: "true"
-      MALPEDIA_CREATE_INDICATORS: "true"
-      MALPEDIA_CREATE_OBSERVABLES: "true"
+      CONNECTOR_ID: 99677519-a99e-43e6-b813-70932a891821
+      CONNECTOR_TYPE: INTERNAL_IMPORT_FILE
+      CONNECTOR_NAME: ImportFileYara
+      CONNECTOR_SCOPE: text/yara+plain,application/octet-stream
+      CONNECTOR_AUTO: "false"
+      CONNECTOR_VALIDATE_BEFORE_IMPORT: "true"
+      CONNECTOR_CONFIDENCE_LEVEL: "15"
+      CONNECTOR_LOG_LEVEL: info
+      YARA_IMPORT_FILE_SPLIT_RULES: "true"
+
+  connector-yara-enrichment:
+    <<: *connector-common
+    build:
+      context: .
+      dockerfile: connectors/yara-enrichment/Dockerfile
+    image: opencti/connector-yara-enrichment:6.2.1-local
+    environment:
+      <<: *connector-env
+      CONNECTOR_ID: 580eefa9-3c37-493f-aef8-cc076adb2c4b
+      CONNECTOR_TYPE: INTERNAL_ENRICHMENT
+      CONNECTOR_NAME: YARA
+      CONNECTOR_SCOPE: Artifact
+      CONNECTOR_AUTO: "true"
+      CONNECTOR_LOG_LEVEL: info
+      YARA_TLP_LEVEL: clear
 
   connector-opencti-datasets:
     <<: *connector-common
