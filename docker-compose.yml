@@ -136,6 +136,14 @@ services:
     volumes:
       - ./nginx/conf.d:/etc/nginx/conf.d:ro
       - ./letsencrypt:/etc/letsencrypt:ro
+    networks:
+      - default
+      # Rede compartilhada com o nginx interno do soc-dashboard (vhosts soc.yeslinux.com.br
+      # / soc.upit.com.br / soc.pereirapelizzari.tech) — precisa existir antes do primeiro
+      # `docker compose up`: `docker network create edge_net` (ou `make edge-network` no
+      # repo soc-dashboard). Certificados dos 3 domínios soc.* ainda precisam ser emitidos
+      # em ./letsencrypt (certbot manual, desafio DNS-01 — mesmo fluxo já usado pros outros
+      # vhosts deste nginx) antes de ativar os conf.d correspondentes.
 
   certbot:
     image: certbot/certbot:v2.11.0
@@ -631,3 +639,8 @@ volumes:
   elasticsearch-data:
   minio-data:
   rabbitmq-data:
+
+networks:
+  default: {}
+  edge_net:
+    external: true
