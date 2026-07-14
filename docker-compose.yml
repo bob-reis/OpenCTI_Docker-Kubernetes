@@ -400,6 +400,24 @@ services:
       CRIMINALIP_CONFIDENCE_SCORE: "50"
       CRIMINALIP_CSV_URL: https://raw.githubusercontent.com/criminalip/C2-Daily-Feed/refs/heads/main
 
+  connector-etugen:
+    <<: *connector-common
+    build:
+      context: .
+      dockerfile: connectors/etugen/Dockerfile
+    image: opencti/connector-etugen:6.2.1-local
+    environment:
+      <<: *connector-env
+      CONNECTOR_ID: 6e97e64e-4283-4b8c-b176-4989da860c35
+      CONNECTOR_TYPE: EXTERNAL_IMPORT
+      CONNECTOR_NAME: Etugen
+      CONNECTOR_SCOPE: ipv4-addr
+      CONNECTOR_LOG_LEVEL: info
+      ETUGEN_API_KEY: ${ETUGEN_API_KEY:-}
+      ETUGEN_COUNTRY: BR
+      ETUGEN_CONFIDENCE_SCORE: "75"
+      ETUGEN_INTERVAL: "1"
+
   connector-crtsh-yeslinux:
     <<: *connector-common
     build:
